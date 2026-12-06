@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📰 Лента</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1a1d26; --muted:#6b7280;
+    --accent:#4f6ef7; --accent2:#7c3aed; --border:#e5e7eb; --like:#ef4444;
+    --shadow:0 2px 12px rgba(0,0,0,.07);
+  }
+  body.dark{
+    --bg:#12141c; --card:#1c1f2b; --text:#e8eaf2; --muted:#8b93a7;
+    --accent:#5b7cff; --accent2:#9d5cff; --border:#2a2e3d;
+    --shadow:0 2px 14px rgba(0,0,0,.45);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 80px}
+
+  /* шапка */
+  header{position:sticky;top:0;z-index:10;background:var(--card);box-shadow:var(--shadow);border-radius:0 0 18px 18px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h1{font-size:20px;flex:1;min-width:120px}
+  .icon-btn{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 12px;cursor:pointer;font-size:15px;color:var(--text);transition:.2s}
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .spin{display:inline-block;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* поиск + фильтры */
+  .search-row{display:flex;gap:8px;margin-bottom:12px}
+  .search-row input{flex:1;padding:11px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;outline:none}
+  .search-row input:focus{border-color:var(--accent)}
+  .filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .chip{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;font-size:13px;transition:.2s}
+  .chip.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+
+  /* админ-панель */
+  .admin-panel{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .admin-panel h3{margin-bottom:10px;font-size:16px}
+  .admin-panel input,.admin-panel select,.admin-panel textarea{width:100%;padding:10px 12px;border:none;border-radius:10px;margin-bottom:8px;font-size:14px;background:rgba(255,255,255,.95);color:#222;font-family:inherit}
+  .admin-panel textarea{resize:vertical;min-height:70px}
+  .row2{display:flex;gap:8px}
+  .row2>*{flex:1}
+  .pub-btn{background:#fff;color:var(--accent);border:none;padding:11px;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;width:100%;transition:.2s}
+  .pub-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  .admin-bar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+  .badge-admin{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600}
+
+  /* посты */
+  .post{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);animation:fadein .35s ease;border:1px solid var(--border);position:relative}
+  @keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .post.pinned{border:2px solid var(--accent)}
+  .pin-flag{position:absolute;top:10px;right:12px;font-size:13px;color:var(--accent)}
+  .post-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .who{flex:1}
+  .who b{display:block;font-size:14px}
+  .who span{font-size:12px;color:var(--muted)}
+  .tag{font-size:11px;padding:3px 10px;border-radius:12px;color:#fff;white-space:nowrap}
+  .tag.news{background:#f59e0b}.tag.post{background:#10b981}.tag.event{background:#8b5cf6}
+  .post-title{font-size:16px;font-weight:700;margin-bottom:6px}
+  .post-text{font-size:14px;line-height:1.55;color:var(--text);opacity:.9;white-space:pre-wrap}
+  .post-foot{display:flex;align-items:center;gap:14px;margin-top:12px}
+  .like-btn{background:none;border:none;cursor:pointer;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:5px;transition:.15s}
+  .like-btn.liked{color:var(--like);font-weight:700}
+  .like-btn .hrt{transition:transform .2s;display:inline-block}
+  .like-btn.liked .hrt{transform:scale(1.25)}
+  .post-actions{margin-left:auto;display:flex;gap:6px}
+  .mini-btn{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 9px;cursor:pointer;font-size:12px;color:var(--muted)}
+  .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
+  .new-badge{display:inline-block;background:var(--like);color:#fff;font-size:10px;padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:middle}
+
+  /* модалка входа */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:var(--card);border-radius:18px;padding:24px;max-width:340px;width:100%;box-shadow:var(--shadow)}
+  .modal h3{margin-bottom:6px}
+  .modal p{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .modal input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;margin-bottom:12px;outline:none}
+  .modal input:focus{border-color:var(--accent)}
+  .modal .pub-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .modal .cancel{background:none;color:var(--muted);border:none;margin-top:8px;width:100%;cursor:pointer;font-size:13px}
+  .err{color:var(--like);font-size:12px;margin-bottom:8px;display:none}
+
+  .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:15px}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+  .time-label{font-size:12px;color:var(--muted);width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📰 Лента</h1>
+    <button class="icon-btn" id="refreshBtn">Обновить <span id="refIcon"></span></button>
+    <button class="icon-btn" id="themeBtn" title="Тема">🌙</button>
+    <button class="icon-btn" id="loginBtn">🔐 Админ</button>
+    <div class="time-label" id="lastUpd"></div>
+  </header>
+
+  <!-- панель админа (видна только после входа) -->
+  <div class="admin-panel" id="adminPanel" style="display:none">
+    <h3>⚙️ Панель администратора — новая запись</h3>
+    <div class="row2">
+      <select id="aType">
+        <option value="news">Новость</option>
+        <option value="post">Пост</option>
+        <option value="event">Событие</option>
+      </select>
+      <input id="aTitle" placeholder="Заголовок" maxlength="120">
+    </div>
+    <textarea id="aText" placeholder="Текст записи..." maxlength="2000"></textarea>
+    <button class="pub-btn" id="pubBtn">🚀 Опубликовать</button>
+  </div>
+
+  <div class="admin-bar" id="adminBar" style="display:none">
+    <span class="badge-admin">АДМИН</span>
+    <span>Вы вошли как администратор</span>
+    <button class="mini-btn" id="logoutBtn" style="margin-left:auto">Выйти</button>
+  </div>
+
+  <div class="search-row">
+    <input id="searchInp" placeholder="🔍 Поиск по ленте...">
+  </div>
+  <div class="filters" id="filters">
+    <button class="chip active" data-f="all">Все</button>
+    <button class="chip" data-f="news">Новости</button>
+    <button class="chip" data-f="post">Посты</button>
+    <button class="chip" data-f="event">События</button>
+    <button class="chip" data-f="mine">Только админ</button>
+  </div>
+
+  <div id="feed"></div>
+  <div class="empty" id="empty" style="display:none">Постов не найдено 🤷</div>
+
+  <footer>Мини-приложение «Лента» · публикация — только для администратора</footer>
+</div>
+
+<!-- модалка входа -->
+<div class="overlay" id="loginOverlay">
+  <div class="modal">
+    <h3>🔐 Вход администратора</h3>
+    <p>Введите пароль, чтобы получать доступ к публикации записей.</p>
+    <input type="password" id="pwdInp" placeholder="Пароль">
+    <div class="err" id="pwdErr">Неверный пароль, попробуйте ещё раз</div>
+    <button class="pub-btn" id="loginOk">Войти</button>
+    <button class="cancel" id="loginCancel">Отмена</button>
+  </div>
+</div>
+
+<script>
+const ADMIN_PASSWORD = "admin123"; // ← смените пароль здесь
+const ADMIN_NAME = "Админ";
+
+let posts = JSON.parse(localStorage.getItem("feed_posts") || "null");
+if (!posts) {
+  posts = [
+    {id:1, type:"news", title:"Добро пожаловать в Ленту!", text:"Это мини-приложение с новостями и постами. Администратор может публиковать, закреплять, редактировать и удалять записи.", author:ADMIN_NAME, av:"👑", col1:"#4f6ef7", col2:"#7c3aed", ts:Date.now()-3600e3, likes:12, pinned:true},
+    {id:2, type:"post", title:"Первый пост", text:"Лента работает: фильтры, поиск, лайки и тёмная тема на месте.", author:ADMIN_NAME, av:"👑", col1:"#10b981", col2:"#059669", ts:Date.now()-7200e3, likes:7, pinned:false},
+    {id:3, type:"event", title:"Скоро: онлайн-встреча", text:"Анонс событий появится здесь — следите за обновлениями.", author:ADMIN_NAME, av:"👑", col1:"#8b5cf6", col2:"#6d28d9", ts:Date.now()-86400e3, likes:4, pinned:false}
+  ];
+  save();
+}
+
+let liked = new Set(JSON.parse(localStorage.getItem("feed_liked") || "[]"));
+let isAdmin = localStorage.getItem("feed_admin") === "1";
+let curFilter = "all", curQuery = "", sortPopular = false, busy = false;
+
+const $ = id => document.getElementById(id);
+const save = () => { localStorage.setItem("feed_posts", JSON.stringify(posts)); localStorage.setItem("feed_liked", JSON.stringify([...liked])); };
+
+const tags = {news:"Новость", post:"Пост", event:"Событие"};
+const AVS = [["🦊","#f97316","#c2410c"],["🐼","#10b981","#047857"],["🦉","#8b5cf6","#6d28d9"],["🐳","#3b82f6","#1d4ed8"],["🦁","#f59e0b","#b45309"],["🐸","#22c55e","#15803d"]];
+
+function ago(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return "только что";
+  if(s<3600) return Math.floor(s/60)+" мин назад";
+  if(s<86400) return Math.floor(s/3600)+" ч назад";
+  return Math.floor(s/86400)+" дн назад";
+}
+
+function render(){
+  let list = posts.filter(p =>
+    (curFilter==="all" || (curFilter==="mine" ? p.author===ADMIN_NAME : p.type===curFilter)) &&
+    (!curQuery || (p.title+" "+p.text).toLowerCase().includes(curQuery))
+  );
+  list.sort((a,b)=> (b.pinned-a.pinned) || (sortPopular ? b.likes-a.likes : b.ts-a.ts));
+  const feed = $("feed"); feed.innerHTML = "";
+  $("empty").style.display = list.length ? "none" : "block";
+  list.forEach((p,i)=>{
+    const el = document.createElement("div");
+    el.className = "post" + (p.pinned ? " pinned" : "");
+    el.style.animationDelay = (i*0.04)+"s";
+    const isLiked = liked.has(p.id);
+    el.innerHTML = `
+      ${p.pinned?'<span class="pin-flag">📌</span>':''}
+      <div class="post-head">
+        <div class="avatar" style="background:linear-gradient(135deg,${p.col1},${p.col2})">${p.av}</div>
+        <div class="who"><b>${p.author}</b><span>${ago(p.ts)}</span></div>
+        <span class="tag ${p.type}">${tags[p.type]}</span>
+      </div>
+      <div class="post-title">${esc(p.title)}${p.fresh?'<span class="new-badge">Новое</span>':''}</div>
+      <div class="post-text">${esc(p.text)}</div>
+      <div class="post-foot">
+        <button class="like-btn ${isLiked?'liked':''}" data-id="${p.id}"><span class="hrt">${isLiked?'❤️':'🤍'}</span> <span class="cnt">${p.likes}</span></button>
+        <div class="post-actions">${isAdmin?`
+          <button class="mini-btn" data-act="pin" data-id="${p.id}">${p.pinned?'Открепить':'📌 Закрепить'}</button>
+          <button class="mini-btn" data-act="edit" data-id="${p.id}">✏️</button>
+          <button class="mini-btn" data-act="del" data-id="${p.id}">🗑</button>`:''}
+        </div>
+      </div>`;
+    feed.appendChild(el);
+  });
+}
+
+function esc(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+/* лайки */
+$("feed").addEventListener("click", e=>{
+  const like = e.target.closest(".like-btn");
+  if(like){
+    const id = +like.dataset.id, p = posts.find(x=>x.id===id);
+    if(liked.has(id)){ liked.delete(id); p.likes--; } else { liked.add(id); p.likes++; }
+    save(); render(); return;
+  }
+  const act = e.target.closest(".mini-btn");
+  if(!act || !isAdmin) return;
+  const id = +act.dataset.id, p = posts.find(x=>x.id===id);
+  if(act.dataset.act==="del" && confirm("Удалить запись?")){ posts = posts.filter(x=>x.id!==id); save(); render(); }
+  if(act.dataset.act==="pin"){ p.pinned=!p.pinned; save(); render(); }
+  if(act.dataset.act==="edit"){
+    const t = prompt("Новый заголовок:", p.title); if(t===null) return;
+    const x = prompt("Новый текст:", p.text); if(x===null) return;
+    p.title=t.trim()||p.title; p.text=x.trim()||p.text; save(); render();
+  }
+});
+
+/* публикация — только админ */
+$("pubBtn").addEventListener("click", ()=>{
+  const title = $("aTitle").value.trim(), text = $("aText").value.trim();
+  if(!title || !text){ alert("Заполните заголовок и текст"); return; }
+  const a = AVS[Math.floor(Math.random()*AVS.length)];
+  posts.unshift({id:Date.now(), type:$("aType").value, title, text, author:ADMIN_NAME, av:"👑", col1:"#4f6ef7", col2:"#7c3aed", ts:Date.now(), likes:0, pinned:false, fresh:false});
+  save(); $("aTitle").value=""; $("aText").value="";
+  curFilter="all"; document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c.dataset.f==="all"));
+  render();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+/* вход админа */
+$("loginBtn").addEventListener("click", ()=>{
+  if(isAdmin){ logout(); return; }
+  $("loginOverlay").classList.add("show"); $("pwdInp").value=""; $("pwdErr").style.display="none";
+  setTimeout(()=>$("pwdInp").focus(),50);
+});
+$("loginOk").addEventListener("click", tryLogin);
+$("pwdInp").addEventListener("keydown", e=>{ if(e.key==="Enter") tryLogin(); });
+function tryLogin(){
+  if($("pwdInp").value === ADMIN_PASSWORD){
+    isAdmin = true; localStorage.setItem("feed_admin","1");
+    $("loginOverlay").classList.remove("show"); syncAdmin(); render();
+  } else { $("pwdErr").style.display="block"; }
+}
+$("loginCancel").addEventListener("click", ()=>$("loginOverlay").classList.remove("show"));
+$("logoutBtn").addEventListener("click", logout);
+function logout(){ isAdmin=false; localStorage.removeItem("feed_admin"); syncAdmin(); render(); }
+function syncAdmin(){
+  $("adminPanel").style.display = isAdmin ? "block" : "none";
+  $("adminBar").style.display = isAdmin ? "flex" : "none";
+  $("loginBtn").textContent = isAdmin ? "🚪 Выйти" : "🔐 Админ";
+}
+
+/* фильтры и поиск */
+$("filters").addEventListener("click", e=>{
+  if(!e.target.classList.contains("chip")) return;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  e.target.classList.add("active"); curFilter=e.target.dataset.f; render();
+});
+$("searchInp").addEventListener("input", e=>{ curQuery=e.target.value.toLowerCase().trim(); render(); });
+
+/* обновление */
+$("refreshBtn").addEventListener("click", ()=>{
+  if(busy) return; busy=true;
+  $("refIcon").innerHTML='<span class="spin">🔄</span>';
+  setTimeout(()=>{
+    busy=false; $("refIcon").textContent="✓";
+    const upd = new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+    $("lastUpd").textContent = "Обновлено в "+upd;
+    if(!isAdmin && Math.random()<0.45){
+      const samples = [
+        ["news","Обновление ленты","Добавлены новые возможности: фильтры «Только админ» и улучшенное обновление."],
+        ["news","Техработы завершены","Все системы работают в штатном режиме."],
+        ["event","Анонс","Следите за лентой — скоро новый анонс от администрации."],
+        ["post","Заметка админа","Спасибо, что пользуетесь Лентой! Пишите идеи в комментариях к постам."],
+        ["news","Совет дня","Нажмите 🌙 в шапке, чтобы переключить тёмную тему."]
+      ];
+      const s = samples[Math.floor(Math.random()*samples.length)];
+      posts.unshift({id:Date.now(), type:s[0], title:s[1], text:s[2], author:ADMIN_NAME, av:"👑", col1:"#4f6ef7", col2:"#7c3aed", ts:Date.now(), likes:0, pinned:false, fresh:true});
+      save();
+    }
+    render();
+    setTimeout(()=>$("refIcon").textContent="",1500);
+  }, 800);
+});
+
+/* тема */
+if(localStorage.getItem("feed_theme")==="dark") document.body.classList.add("dark");
+$("themeBtn").textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+$("themeBtn").addEventListener("click", ()=>{
+  document.body.classList.toggle("dark");
+  localStorage.setItem("feed_theme", document.body.classList.contains("dark")?"dark":"light");
+  $("themeBtn").textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+});
+
+setInterval(render, 60e3); // обновление времени « назад»
+syncAdmin(); render();
+</script>
+</body>
+</html>
