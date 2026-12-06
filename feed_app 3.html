@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1d29">
+<title>📰 Лента</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f1220;--bg2:#1a1d29;--card:#22263a;--card2:#2a2f47;--text:#eef1ff;--muted:#9aa3c0;
+  --accent:#5b8cff;--accent2:#7c5bff;--green:#34c98e;--red:#ff6b7a;--shadow:0 8px 24px rgba(0,0,0,.35);
+  --radius:16px;
+}
+body.light{
+  --bg:#f2f4fb;--bg2:#ffffff;--card:#ffffff;--card2:#eef1fa;--text:#1a1d29;--muted:#6b7392;
+  --shadow:0 8px 24px rgba(30,40,90,.10);
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--text);
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  overscroll-behavior-y:none;
+}
+.container{max-width:640px;margin:0 auto;padding:0 14px 90px}
+/* HEADER */
+header{
+  position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg2) 88%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid color-mix(in srgb,var(--muted) 18%,transparent);
+  padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+}
+.header-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.logo{font-weight:800;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.icon-btn{
+  border:none;background:var(--card);color:var(--text);width:38px;height:38px;border-radius:12px;
+  font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:transform .15s,background .2s;
+}
+.icon-btn:active{transform:scale(.9)}
+.icon-btn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ADMIN PANEL */
+#adminPanel{display:none;background:var(--card);margin:12px 0 0;border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+#adminPanel.open{display:block;animation:slideIn .25s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#adminPanel h3{font-size:14px;margin-bottom:10px;color:var(--muted)}
+#adminPanel textarea{
+  width:100%;min-height:74px;resize:vertical;background:var(--card2);color:var(--text);
+  border:1px solid transparent;border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit;
+}
+#adminPanel textarea:focus{outline:none;border-color:var(--accent)}
+.type-row{display:flex;gap:8px;margin:10px 0}
+.type-btn{
+  flex:1;padding:9px;border-radius:11px;border:1.5px solid var(--card2);background:transparent;
+  color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:.2s;
+}
+.type-btn.active{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pub-btn{
+  width:100%;padding:12px;border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:700;
+  cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));transition:transform .15s;
+}
+.pub-btn:active{transform:scale(.97)}
+/* ADMIN BADGE */
+#adminBadge{
+  display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--green) 15%,var(--bg2));
+  border:1px solid color-mix(in srgb,var(--green) 40%,transparent);
+  border-radius:12px;padding:8px 12px;margin:10px 0 0;font-size:13px;
+}
+#adminBadge .chip{background:var(--green);color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.5px}
+#adminBadge button{margin-left:auto;background:none;border:none;color:var(--red);font-weight:700;cursor:pointer;font-size:13px}
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;align-items:center;margin:14px 0 10px}
+.search{
+  flex:1;background:var(--card);border:1px solid transparent;border-radius:12px;padding:10px 14px;
+  color:var(--text);font-size:14px;min-width:0;
+}
+.search:focus{outline:none;border-color:var(--accent)}
+.filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filter{
+  padding:7px 14px;border-radius:20px;border:1.5px solid var(--card2);background:var(--card);
+  color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.2s;flex-shrink:0;
+}
+.filter.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.count{font-size:12px;color:var(--muted);margin:0 0 10px 2px}
+/* FEED */
+#feed{display:flex;flex-direction:column;gap:12px}
+.post{
+  background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);
+  animation:pop .3s ease;position:relative;border:1px solid transparent;
+}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.post.fresh{border-color:var(--green);animation:freshPulse 2s ease}
+@keyframes freshPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 40%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.post.pinned{border-color:var(--accent)}
+.pin-label{
+  position:absolute;top:12px;right:14px;font-size:10px;font-weight:800;color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 14%,transparent);padding:3px 8px;border-radius:6px;
+}
+.post-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.avatar{
+  width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:15px;color:#fff;
+}
+.who{min-width:0;flex:1}
+.who b{font-size:14px;display:flex;align-items:center;gap:6px}
+.who small{color:var(--muted);font-size:12px}
+.badge-admin{background:var(--green);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;letter-spacing:.5px}
+.badge-new{background:var(--green);color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;animation:blink 1.2s ease infinite}
+@keyframes blink{50%{opacity:.55}}
+.post-type{font-size:10px;font-weight:800;padding:3px 9px;border-radius:6px;letter-spacing:.4px}
+.t-news{background:color-mix(in srgb,#ff9f43 16%,transparent);color:#ff9f43}
+.t-post{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.t-event{background:color-mix(in srgb,var(--accent2) 16%,transparent);color:var(--accent2)}
+.post-body{font-size:14.5px;line-height:1.55;word-wrap:break-word}
+.post-body.editing{border:1px solid var(--accent);border-radius:10px;padding:8px;background:var(--card2)}
+.post-foot{display:flex;align-items:center;gap:14px;margin-top:12px}
+.like{
+  display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--muted);
+  font-size:13px;font-weight:700;cursor:pointer;transition:.2s;
+}
+.like.liked{color:var(--red)}
+.like.pop .hicon{animation:heartPop .35s ease}
+@keyframes heartPop{30%{transform:scale(1.5)}}
+.act-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:4px;transition:.2s}
+.act-btn:active{transform:scale(.85)}
+/* SKELETON */
+.sk{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.sk-row{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.sk-line{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--card2) 25%,color-mix(in srgb,var(--card2) 50%,var(--muted) 20%) 50%,var(--card2) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+.sk-av{width:40px;height:40px;border-radius:50%;flex-shrink:0}
+@keyframes shimmer{to{background-position:-200% 0}}
+/* MORE / EMPTY */
+.more-btn{
+  display:block;width:100%;margin:16px 0 0;padding:12px;border-radius:12px;border:1.5px solid var(--card2);
+  background:var(--card);color:var(--text);font-weight:700;font-size:14px;cursor:pointer;
+}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+/* TOAST */
+#toast{
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--card);color:var(--text);padding:10px 18px;border-radius:24px;font-size:13px;font-weight:600;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.3s;z-index:200;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal-box{background:var(--bg2);border-radius:20px;padding:24px;width:100%;max-width:340px;animation:slideIn .25s ease}
+.modal-box h3{font-size:17px;margin-bottom:6px}
+.modal-box p{font-size:13px;color:var(--muted);margin-bottom:14px}
+.modal-box input{
+  width:100%;background:var(--card2);border:1.5px solid transparent;border-radius:12px;padding:12px;
+  color:var(--text);font-size:15px;margin-bottom:12px;
+}
+.modal-box input:focus{outline:none;border-color:var(--accent)}
+.modal-err{color:var(--red);font-size:12px;margin:-6px 0 10px;display:none}
+.modal-btns{display:flex;gap:10px}
+.modal-btns button{flex:1;padding:12px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:none}
+.btn-ok{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn-no{background:var(--card2);color:var(--muted)}
+/* BACK TOP */
+#toTop{
+  position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;
+  border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:18px;
+  cursor:pointer;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.3s;z-index:90;
+}
+#toTop.show{opacity:1;pointer-events:auto}
+/* FOOTER */
+footer{text-align:center;color:var(--muted);font-size:12px;padding:28px 0 10px}
+footer button{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-in">
+    <div class="logo">📰 <span>Лента</span><span id="hello"></span></div>
+    <button class="icon-btn" id="btnRefresh" title="Обновить">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+    </button>
+    <button class="icon-btn" id="btnTheme" title="Тема">🌙</button>
+    <button class="icon-btn" id="btnAdmin" title="Админ">🔐</button>
+  </div>
+</header>
+<div class="container">
+  <div id="adminPanel">
+    <h3>⚙️ Панель администратора — новая запись</h3>
+    <div class="type-row" id="typeRow">
+      <button class="type-btn" data-type="news">Новость</button>
+      <button class="type-btn active" data-type="post">Пост</button>
+      <button class="type-btn" data-type="event">Событие</button>
+    </div>
+    <textarea id="postText" placeholder="Текст записи..."></textarea>
+    <button class="pub-btn" id="btnPublish">🚀 Опубликовать</button>
+  </div>
+  <div id="adminBadge">
+    <span class="chip">АДМИН</span><span id="adminName">Вы вошли как администратор</span>
+    <button id="btnLogout">Выйти</button>
+  </div>
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="🔍 Поиск...">
+  </div>
+  <div class="filters" id="filters">
+    <button class="filter active" data-f="all">Все</button>
+    <button class="filter" data-f="news">Новости</button>
+    <button class="filter" data-f="post">Посты</button>
+    <button class="filter" data-f="event">События</button>
+    <button class="filter" data-f="mine">Мои</button>
+  </div>
+  <div class="count" id="countLbl"></div>
+  <div id="feed"></div>
+  <button class="more-btn" id="btnMore" style="display:none">Показать ещё</button>
+  <div class="empty" id="empty" style="display:none">Постов не найдено 🤷</div>
+  <footer>
+    Мини-приложение «Лента» · публикация — только для администратора<br><br>
+    <button id="btnReset">Сбросить ленту</button>
+  </footer>
+</div>
+<button id="toTop">↑</button>
+<div id="toast"></div>
+<div class="modal" id="authModal">
+  <div class="modal-box">
+    <h3>🔐 Вход администратора</h3>
+    <p>Введите пароль, чтобы получать доступ к публикации записей.</p>
+    <input type="password" id="pwd" placeholder="Пароль">
+    <div class="modal-err" id="pwdErr">Неверный пароль, попробуйте ещё раз</div>
+    <div class="modal-btns">
+      <button class="btn-ok" id="btnLogin">Войти</button>
+      <button class="btn-no" id="btnCancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ====== НАСТРОЙКИ АДМИНА — поменяйте здесь ====== */
+const ADMIN_PASSWORD = "admin123";
+const ADMIN_USER_IDS = [];   // например: [123456789] — свой Telegram ID узнайте у @userinfobot
+const PAGE_SIZE = 10;
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+/* ====== ДАННЫЕ ====== */
+const DEFAULT_POSTS = [
+  {id:1,type:"news",author:"Редакция",text:"Добро пожаловать в «Ленту»! Здесь публикуются новости, посты и события. Листайте, лайкайте и заходите почаще — мы обновляем ленту каждый день.",ts:Date.now()-1000*60*12,likes:24,liked:false,pinned:true},
+  {id:2,type:"news",author:"Редакция",text:"Обновление приложения: добавлены тёмная тема, поиск по записям и постраничная подгрузка. Всё работает быстрее и приятнее.",ts:Date.now()-1000*60*95,likes:15,liked:false,pinned:false},
+  {id:3,type:"post",author:"Мария К.",text:"Поделилась с командой идеей нового раздела — обсудим на неделе! Пишите в комментариях, что вы хотели бы видеть в ленте.",ts:Date.now()-1000*60*60*5,likes:9,liked:false,pinned:false},
+  {id:4,type:"event",author:"Оргкомитет",text:"Встреча сообщества в эту субботу в 18:00. Программа: новости проекта, вопросы и ответы, розыгрыш мелких призов среди участников.",ts:Date.now()-1000*60*60*26,likes:31,liked:false,pinned:false},
+  {id:5,type:"post",author:"Дмитрий П.",text:"Тихие вечера, чашка чая и бесконечная лента — идеальный рецепт конца дня ☕",ts:Date.now()-1000*60*60*30,likes:18,liked:false,pinned:false},
+  {id:6,type:"news",author:"Редакция",text:"Обновлены правила сообщества: будьте доброжелательны, проверяйте источники и не публикуйте спам.",ts:Date.now()-1000*60*60*50,likes:7,liked:false,pinned:false},
+  {id:7,type:"event",author:"Оргкомитет",text:"Открыт набор волонтёров на ближайший митап. Опыт не нужен — важны желание помогать и хорошее настроение.",ts:Date.now()-1000*60*60*74,likes:12,liked:false,pinned:false},
+  {id:8,type:"post",author:"Анна С.",text:"Сегодня разложила все дела по цветным стикерам и впервые за месяц чувствую контроль над неделей. Маленькие победы — тоже победы!",ts:Date.now()-1000*60*60*98,likes:21,liked:false,pinned:false},
+  {id:9,type:"news",author:"Редакция",text:"Экспресс-опрос: какой контент вы хотите видеть чаще — новости, гайды или истории участников? Голосуйте лайками под этим постом.",ts:Date.now()-1000*60*60*122,likes:26,liked:false,pinned:false},
+  {id:10,type:"post",author="Олег В.",text:"Нашёл классный маршрут для утренней пробежки вдоль реки — 5 км, почти без светофоров. Кто со мной в субботу?",ts:Date.now()-1000*60*60*146,likes:11,liked:false,pinned:false},
+  {id:11,type:"news",author:"Редакция",text:"Технические работы завершены досрочно — все сервисы работают в штатном режиме. Спасибо за терпение!",ts:Date.now()-1000*60*60*170,likes:5,liked:false,pinned:false},
+  {id:12,type:"event",author:"Оргкомитет",text:"Онлайн-лекция «Как читать новости и не выгорать» в следующий четверг в 19:00. Ссылку пришлём в этот же день.",ts:Date.now()-1000*60*60*194,likes:14,liked:false,pinned:false},
+];
+DEFAULT_POSTS[9].author = "Олег В."; // фикс опечатки, если есть
+
+/* ====== СОСТОЯНИЕ ====== */
+let posts=[], page=1, filter="all", query="", isAdmin=false, editingId=null, refreshBusy=false, freshIds=new Set();
+const AV_COLORS=["#5b8cff","#ff6b7a","#34c98e","#ff9f43","#7c5bff","#2ec4d6","#f06292"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+function load(){
+  try{
+    const raw=localStorage.getItem("feed_app_v2");
+    if(raw){
+      const d=JSON.parse(raw);
+      if(Array.isArray(d.posts)&&d.posts.length) { posts=d.posts; if(d.theme) setThemeClass(d.theme); return; }
+    }
+  }catch(e){}
+  posts=JSON.parse(JSON.stringify(DEFAULT_POSTS));
+}
+function save(){
+  try{ localStorage.setItem("feed_app_v2",JSON.stringify({posts,theme:document.body.classList.contains("light")?"light":"dark"})); }catch(e){}
+}
+function setThemeClass(t){ document.body.classList.toggle("light",t==="light"); $("btnTheme").textContent=t==="light"?"☀️":"🌙"; }
+
+/* ====== TELEGRAM ====== */
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+if (tgUser){
+  const hello=tgUser.first_name?("Привет, "+tgUser.first_name+"!"):"";
+  if(hello) $("hello").textContent=" · "+hello;
+  if(ADMIN_USER_IDS.includes(tgUser.id)){ isAdmin=true; onAdmin(true,true); }
+}
+
+/* ====== ХЭПТИКИ ====== */
+function haptic(kind){
+  try{
+    if(!tg||!tg.HapticFeedback) return;
+    if(kind==="light") tg.HapticFeedback.impactOccurred("light");
+    else if(kind==="success") tg.HapticFeedback.notificationOccurred("success");
+    else if(kind==="error") tg.HapticFeedback.notificationOccurred("error");
+    else if(kind==="heavy") tg.HapticFeedback.impactOccurred("heavy");
+  }catch(e){}
+}
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ====== ВРЕМЯ ====== */
+function timeAgo(ts){
+  const d=Math.max(0,Math.floor((Date.now()-ts)/1000));
+  if(d<60) return "только что";
+  if(d<3600) return Math.floor(d/60)+" мин назад";
+  if(d<86400) return Math.floor(d/3600)+" ч назад";
+  return Math.floor(d/86400)+" дн назад";
+}
+
+/* ====== ФИЛЬТРАЦИЯ ====== */
+function visible(){
+  let list=posts.slice();
+  if(filter==="mine"&&tgUser) list=list.filter(p=>p.tgId===tgUser.id);
+  else if(["news","post","event"].includes(filter)) list=list.filter(p=>p.type===filter);
+  if(query){
+    const q=query.toLowerCase();
+    list=list.filter(p=>(p.text+" "+p.author).toLowerCase().includes(q));
+  }
+  list.sort((a,b)=>{
+    if(a.pinned!==b.pinned) return a.pinned?-1:1;
+    return b.ts-a.ts;
+  });
+  return list;
+}
+
+/* ====== РЕНДЕР ====== */
+function skel(){
+  let s="";
+  for(let i=0;i<3;i++){
+    s+='<div class="sk"><div class="sk-row"><div class="sk-line sk-av"></div><div style="flex:1"><div class="sk-line" style="width:40%;margin-bottom:8px"></div><div class="sk-line" style="width:70%"></div></div></div><div class="sk-line" style="width:100%;margin-bottom:6px"></div><div class="sk-line" style="width:88%"></div></div>';
+  }
+  return s;
+}
+function postHTML(p){
+  const isMine=p.tgId&&tgUser&&p.tgId===tgUser.id;
+  const canEdit=isAdmin||isMine;
+  const color=AV_COLORS[p.id%AV_COLORS.length];
+  const initials=p.author.slice(0,1).toUpperCase();
+  const typeLbl={news:"НОВОСТЬ",post:"ПОСТ",event:"СОБЫТИЕ"}[p.type]||"ПОСТ";
+  const typeCls={news:"t-news",post:"t-post",event:"t-event"}[p.type]||"t-post";
+  return '<article class="post'+(p.pinned?" pinned":"")+(freshIds.has(p.id)?" fresh":"")+'" data-id="'+p.id+'">'
+    +(p.pinned?'<span class="pin-label">📌 Закреплено</span>':"")
+    +'<div class="post-head">'
+    +'<div class="avatar" style="background:'+color+'">'+esc(initials)+'</div>'
+    +'<div class="who"><b>'+esc(p.author)+(p.isAdminAuthor?' <span class="badge-admin">АДМИН</span>':"")+(freshIds.has(p.id)?' <span class="badge-new">Новое</span>':"")+'</b><small>'+timeAgo(p.ts)+'</small></div>'
+    +'<span class="post-type '+typeCls+'">'+typeLbl+'</span>'
+    +'</div>'
+    +'<div class="post-body">'+esc(p.text)+'</div>'
+    +'<div class="post-foot">'
+    +'<button class="like'+(p.liked?" liked":"")+'" data-act="like"><span class="hicon">'+(p.liked?"❤️":"🤍")+'</span><span class="lcount">'+p.likes+'</span></button>'
+    +(isAdmin?'<button class="act-btn" data-act="pin" title="Закрепить">📌</button>':"")
+    +(canEdit?'<button class="act-btn" data-act="edit" title="Редактировать">✏️</button><button class="act-btn" data-act="del" title="Удалить">🗑</button>':"")
+    +'</div></article>';
+}
+function render(append){
+  const feed=$("feed");
+  const list=visible();
+  const shown=list.slice(0,page*PAGE_SIZE);
+  if(!append) feed.replaceChildren();
+  const frag=document.createDocumentFragment();
+  const tmp=document.createElement("div");
+  tmp.innerHTML=shown.slice(append?((page-1)*PAGE_SIZE):0).map(postHTML).join("");
+  while(tmp.firstChild) frag.appendChild(tmp.firstChild);
+  feed.appendChild(frag);
+  const hasMore=shown.length<list.length;
+  $("btnMore").style.display=hasMore?"block":"none";
+  $("empty").style.display=list.length?"none":"block";
+  $("countLbl").textContent=list.length?("Записей: "+list.length+(hasMore?" · показано "+shown.length:"")):"";
+  freshIds.clear();
+}
+
+/* ====== СОБЫТИЯ ЛЕНТЫ (делегирование) ====== */
+$("feed").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-act]"); if(!btn) return;
+  const art=e.target.closest(".post"); if(!art) return;
+  const p=posts.find(x=>x.id===+art.dataset.id); if(!p) return;
+  const act=btn.dataset.act;
+  if(act==="like"){
+    if(!p.liked){p.liked=true;p.likes++;}else{p.liked=false;p.likes=Math.max(0,p.likes-1);}
+    btn.classList.toggle("liked",p.liked);
+    btn.querySelector(".hicon").textContent=p.liked?"❤️":"🤍";
+    btn.querySelector(".lcount").textContent=p.likes;
+    btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop");
+    haptic("light"); save();
+  }
+  else if(act==="pin"&&isAdmin){
+    posts.forEach(x=>{if(x.pinned&&x.id!==p.id)x.pinned=false;});
+    p.pinned=!p.pinned; haptic(p.pinned?"success":"light"); save(); render(); toast(p.pinned?"Запись закреплена 📌":"Откреплено");
+  }
+  else if(act==="edit"&&canEditPost(p)){
+    const body=art.querySelector(".post-body");
+    if(editingId!==null){ render(); return; }
+    editingId=p.id;
+    body.classList.add("editing"); body.contentEditable="true"; body.focus();
+    toast("Редактирование: правьте текст, затем нажмите ✏️ снова");
+  }
+  else if(act==="del"&&canEditPost(p)){
+    if(confirm("Удалить эту запись?")){
+      posts=posts.filter(x=>x.id!==p.id);
+      haptic("heavy"); save(); render(); toast("Запись удалена");
+    }
+  }
+});
+function canEditPost(p){ return isAdmin||(p.tgId&&tgUser&&p.tgId===tgUser.id); }
+$("feed").addEventListener("focusout",e=>{
+  if(editingId===null||!e.target.classList.contains("post-body")) return;
+  const art=e.target.closest(".post"); const p=posts.find(x=>x.id===editingId);
+  if(art&&p){
+    const nt=e.target.textContent.trim();
+    if(nt) p.text=nt;
+  }
+  editingId=null; save(); render();
+});
+
+/* ====== ФИЛЬТРЫ / ПОИСК ====== */
+$("filters").addEventListener("click",e=>{
+  const b=e.target.closest(".filter"); if(!b) return;
+  document.querySelectorAll(".filter").forEach(f=>f.classList.remove("active"));
+  b.classList.add("active"); filter=b.dataset.f; page=1; render(); haptic("light");
+});
+let searchTimer;
+$("search").addEventListener("input",e=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{query=e.target.value.trim();page=1;render();},200);
+});
+
+/* ====== ОБНОВЛЕНИЕ ====== */
+const NEWS_POOL=[
+  "Свежая сводка: команда выпустила новую версию — быстрее, стабильнее и с парой приятных сюрпризов.",
+  "Интересный факт: лента, которую вы читаете, целиком живёт в вашем браузере и работает даже без интернета.",
+  "Анонс: на следующей неделе стартует серия коротких гайдов по продуктивности. Не пропустите!",
+  "Опрос недели: какое событие провести в этом месяце — онлайн-встречу, викторину или лекцию?",
+  "Сводка погоды для настроения: сегодня отличный день, чтобы открыть ленту и отдохнуть пять минут ☀️",
+];
+$("btnRefresh").addEventListener("click",()=>{
+  if(refreshBusy) return; refreshBusy=true;
+  const b=$("btnRefresh"); b.classList.add("spin");
+  $("feed").innerHTML=skel();
+  setTimeout(()=>{
+    if(Math.random()<0.6){
+      posts.push({
+        id:Date.now(),type:"news",author:"Редакция",isAdminAuthor:true,
+        text:NEWS_POOL[Math.floor(Math.random()*NEWS_POOL.length)],
+        ts:Date.now(),likes:0,liked:false,pinned:false
+      });
+      freshIds.add(posts[posts.length-1].id);
+    }
+    page=1; render();
+    b.classList.remove("spin"); refreshBusy=false;
+    toast("Лента обновлена"); haptic("success"); save();
+  },900);
+});
+
+/* ====== АДМИН ====== */
+$("btnAdmin").addEventListener("click",()=>{
+  if(isAdmin){ $("adminPanel").classList.toggle("open"); haptic("light"); return; }
+  $("authModal").classList.add("open"); $("pwd").value=""; $("pwdErr").style.display="none";
+  setTimeout(()=>$("pwd").focus(),80);
+});
+$("btnCancel").addEventListener("click",()=>$("authModal").classList.remove("open"));
+$("authModal").addEventListener("click",e=>{if(e.target===$("authModal"))$("authModal").classList.remove("open");});
+$("btnLogin").addEventListener("click",tryLogin);
+$("pwd").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin();});
+function tryLogin(){
+  if($("pwd").value===ADMIN_PASSWORD){
+    $("authModal").classList.remove("open");
+    onAdmin(true); toast("Добро пожаловать, админ!"); haptic("success");
+  }else{
+    $("pwdErr").style.display="block"; haptic("error");
+  }
+}
+function onAdmin(on, silent){
+  isAdmin=on;
+  $("adminBadge").style.display=on?"flex":"none";
+  $("adminPanel").classList.toggle("open",on&&!silent);
+  if(tgUser) $("adminName").textContent="Вы вошли как администратор"+(tgUser.first_name?", "+tgUser.first_name:"");
+  render();
+}
+$("btnLogout").addEventListener("click",()=>{
+  onAdmin(false); $("adminPanel").classList.remove("open");
+  toast("Вы вышли из админ-режима"); haptic("light");
+});
+$("typeRow").addEventListener("click",e=>{
+  const b=e.target.closest(".type-btn"); if(!b) return;
+  document.querySelectorAll(".type-btn").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); haptic("light");
+});
+$("btnPublish").addEventListener("click",()=>{
+  const text=$("postText").value.trim();
+  if(!text){ toast("Введите текст записи"); haptic("error"); return; }
+  const type=document.querySelector(".type-btn.active").dataset.type;
+  const author=(tgUser&&tgUser.first_name)?tgUser.first_name+" (админ)":"Админ";
+  posts.push({id:Date.now(),type,author,isAdminAuthor:true,text,ts:Date.now(),likes:0,liked:false,pinned:false,tgId:tgUser?tgUser.id:null});
+  $("postText").value="";
+  page=1; filter="all";
+  document.querySelectorAll(".filter").forEach((f,i)=>f.classList.toggle("active",i===0));
+  freshIds.add(posts[posts.length-1].id);
+  render(); toast("Опубликовано 🚀"); haptic("success"); save();
+});
+
+/* ====== ТЕМА / ПРОЧЕЕ ====== */
+$("btnTheme").addEventListener("click",()=>{
+  const isLight=document.body.classList.toggle("light");
+  $("btnTheme").textContent=isLight?"☀️":"🌙"; save(); haptic("light");
+  try{ if(tg) tg.setHeaderColor(isLight?"#ffffff":"#1a1d29"); }catch(e){}
+});
+$("btnMore").addEventListener("click",()=>{page++;render();haptic("light");});
+$("btnReset").addEventListener("click",()=>{
+  if(confirm("Вернуть исходную ленту? Ваши записи будут удалены.")){
+    localStorage.removeItem("feed_app_v2"); load(); page=1; render(); toast("Лента сброшена");
+  }
+});
+const toTop=$("toTop");
+toTop.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+let scrollTick=false;
+window.addEventListener("scroll",()=>{
+  if(scrollTick) return; scrollTick=true;
+  requestAnimationFrame(()=>{toTop.classList.toggle("show",window.scrollY>400);scrollTick=false;});
+},{passive:true});
+setInterval(()=>{
+  if(editingId!==null) return;
+  document.querySelectorAll(".post").forEach(a=>{
+    const p=posts.find(x=>x.id===+a.dataset.id);
+    if(p) a.querySelector(".who small").textContent=timeAgo(p.ts);
+  });
+},60000);
+
+/* ====== СТАРТ ====== */
+load();
+render();
+</script>
+</body>
+</html>
